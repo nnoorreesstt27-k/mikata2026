@@ -165,10 +165,14 @@ input::placeholder{color:#6f85ab}
 .r-stats b{display:block;font:400 21px var(--font-d)}
 .r-stats b small{font:800 11px var(--font-b);margin-left:1px}
 .r-stats span{font-size:11px;font-weight:800;color:var(--ink-soft)}
-.r-log{display:flex;justify-content:center;gap:4px;flex-wrap:wrap}
-.r-log span{font:800 11px var(--font-b);padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.08);color:var(--ink-soft)}
-.r-log span.hr{background:linear-gradient(180deg,#ffd84a,#ff9b16);color:#5a2400}
-.r-log span.hit{background:rgba(90,170,255,.25);color:#cfe6ff}
+.r-log{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-width:340px;margin:0 auto}
+.r-log .rl{display:flex;align-items:center;gap:5px;font:800 11px var(--font-b);padding:4px 7px;border-radius:9px;background:rgba(255,255,255,.08);color:var(--ink-soft);text-align:left;min-width:0}
+.r-log .rl b{flex:none;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:rgba(255,255,255,.16);color:#fff}
+.r-log .rl i{font-style:normal;font-size:10px;opacity:.8;white-space:nowrap}
+.r-log .rl span{margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-log .rl.hr{background:linear-gradient(180deg,#ffd84a,#ff9b16);color:#5a2400}
+.r-log .rl.hr b{background:rgba(90,36,0,.25);color:#5a2400}
+.r-log .rl.hit{background:rgba(90,170,255,.25);color:#cfe6ff}
 .r-best{text-align:center;font-weight:800}
 .r-best.new{color:var(--gold);font:400 20px var(--font-d)}
 .r-rank{text-align:center;font-size:13px;font-weight:700;color:var(--ink-soft);white-space:pre-line}
@@ -2366,10 +2370,27 @@ function drawBoxInfo(){
   ctx.fillStyle = g; ctx.fillText(String(n), x0, y - 4*sc); ctx.shadowBlur = 0;
   ctx.font = `${Math.round(18*sc)}px ${FONT_D}`; ctx.lineWidth = 4*sc;
   ctx.strokeText('本', x0 + nw + 2*sc, y - 6*sc); ctx.fillStyle = '#fff'; ctx.fillText('本', x0 + nw + 2*sc, y - 6*sc);
+  /* 最長飛距離：画面下の球種・速度と同じ青い枠で。ホームランを1本打つまでは出さない */
+  let by0 = y + 6*sc;
+  if (G.hrs > 0 && G.best){
+    ctx.textBaseline = 'alphabetic';
+    const f1 = `${Math.round(11*sc)}px ${FONT_D}`, f2 = `${Math.round(17*sc)}px ${FONT_D}`, f3 = `${Math.round(10*sc)}px ${FONT_D}`;
+    const lb = '最長', nv = String(Math.round(G.best));
+    ctx.font = f1; const w1 = ctx.measureText(lb).width; ctx.font = f2; const w2 = ctx.measureText(nv).width; ctx.font = f3; const w3 = ctx.measureText('m').width;
+    const gap = 5*sc, bw = w1 + gap + w2 + 2*sc + w3 + 20*sc, bh = 25*sc, bx = x - bw/2;
+    const g2 = ctx.createLinearGradient(0, by0, 0, by0 + bh); g2.addColorStop(0, 'rgba(20,40,80,.9)'); g2.addColorStop(1, 'rgba(8,18,40,.9)');
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.roundRect(bx, by0, bw, bh, 9*sc); ctx.fill();
+    ctx.lineWidth = 2*sc; ctx.strokeStyle = '#4a6aa8'; ctx.stroke();
+    const base = by0 + bh*.74; let cx = bx + 10*sc; ctx.textAlign = 'left';
+    ctx.font = f1; ctx.fillStyle = '#bfe0ff'; ctx.fillText(lb, cx, base); cx += w1 + gap;
+    ctx.font = f2; ctx.fillStyle = '#fff'; ctx.fillText(nv, cx, base + 1*sc); cx += w2 + 2*sc;
+    ctx.font = f3; ctx.fillStyle = '#bfe0ff'; ctx.fillText('m', cx, base);
+    by0 += bh + 5*sc;
+  }
   /* ストレス解消モード */
   if (G.stress){
     ctx.textAlign = 'center'; ctx.font = `${Math.round(12*sc)}px ${FONT_D}`;
-    const t = 'ストレス解消モード', tw = ctx.measureText(t).width + 18*sc, bh = 20*sc, by = y + 6*sc;
+    const t = 'ストレス解消モード', tw = ctx.measureText(t).width + 18*sc, bh = 20*sc, by = by0;
     const gg = ctx.createLinearGradient(0, by, 0, by + bh); gg.addColorStop(0, '#ffe066'); gg.addColorStop(1, '#ffae1a');
     ctx.fillStyle = gg; ctx.beginPath(); ctx.roundRect(x - tw/2, by, tw, bh, bh/2); ctx.fill();
     ctx.lineWidth = 1.5*sc; ctx.strokeStyle = 'rgba(120,60,0,.9)'; ctx.stroke();
@@ -2544,7 +2565,11 @@ function endGame(){
   $('rLong').innerHTML = G.best ? `${Math.round(G.best)}<small>m</small>` : '-';
   $('rFast').innerHTML = G.fastest ? `${Math.round(G.fastest)}<small>km/h</small>` : '-';
   const lg = $('rLog'); lg.innerHTML = '';
-  for (const r of G.results){ const s = document.createElement('span'); s.textContent = r.t; s.className = r.k === 'hr' ? 'hr' : r.k === 'hit' ? 'hit' : ''; lg.appendChild(s); }
+  G.results.forEach((r, i) => {      // 1球ごとに「何球目・球種・結果」を並べる
+    const s = document.createElement('div'); s.className = 'rl ' + (r.k === 'hr' ? 'hr' : r.k === 'hit' ? 'hit' : '');
+    s.innerHTML = `<b>${i + 1}</b><i></i><span></span>`; s.children[1].textContent = r.p || ''; s.children[2].textContent = r.t;
+    lg.appendChild(s);
+  });
   /* 自己ベストとランキング（この端末） */
   const bestKey = 'best:' + G.diff, prev = G.stress ? null : LS.get(bestKey, null);
   const rec = {hr:hrs, long:Math.round(G.best)};
@@ -2619,7 +2644,7 @@ function update(rdt){
       G.ball = makePitch(G.plan);
       G.phase = 'pitch';
       AU.pitch();
-      $('pType').textContent = PITCH[G.ball.type].label; $('pSpeed').textContent = showKmh(G.ball.kmh);
+      G.curPitch = PITCH[G.ball.type].label; $('pType').textContent = G.curPitch; $('pSpeed').textContent = showKmh(G.ball.kmh);
       $('pinfo').classList.add('show');
     }
   }
@@ -2645,7 +2670,7 @@ function update(rdt){
       const swung = G.swingUsed;
       G.streak = 0;
       showCall(swung ? '空振り' : '見逃し', 'miss', swung ? swingHint(sw) : 'スイングしないと打てないよ');
-      G.results.push({t:swung ? '空振り' : '見逃し', k:'miss'});
+      G.results.push({t:swung ? '空振り' : '見逃し', k:'miss', p:G.ball ? PITCH[G.ball.type].label : G.curPitch});
       G.noFade = true;
       finishPitch('miss', .4);
     }
@@ -2750,7 +2775,7 @@ function resolveHit(){
   if (cls.k === 'hr'){
     G.hrs++; G.popPending = true; G.streak++; G.hitsCount++;
     if (cls.dist > G.best) G.best = cls.dist;
-    G.results.push({t:`HR ${cls.dist}m`, k:'hr'});
+    G.results.push({t:`HR ${cls.dist}m`, k:'hr', p:G.curPitch});
     showCall(cls.main, 'hr', `飛距離 <b>${cls.dist}</b>m<br>${info}`, '');
     $('call').style.top = '67%';
     showHrBig(G.hrs, G.streak);
@@ -2775,7 +2800,7 @@ function resolveHit(){
     const sub = (cls.note ? cls.note + '<br>' : '') + (cls.k === 'foul' ? '' : info);
     showCall(cls.main, cls.k === 'hit' ? (cls.big ? 'big' : '') : cls.k === 'foul' ? 'dim' : 'dim', sub);
     if (cls.k !== 'foul' && bb.res.land){ const d = Math.hypot(bb.res.land[0], bb.res.land[1]); if (d > G.best && cls.k === 'hit' && false) G.best = d; }
-    G.results.push({t:cls.main.replace(/[！!]/g, ''), k:cls.k});
+    G.results.push({t:cls.main.replace(/[！!]/g, ''), k:cls.k, p:G.curPitch});
     finishPitch(cls.k, .55);
   }
 }
