@@ -3111,7 +3111,9 @@ function endGame(){
   $('rLog').classList.add('one');
   setStats([[`${G.paNo}`, '打席'], [`${G.hitsCount}<small>本</small>`, 'ヒット'], [avgTxt, '打率'], [`${G.hrs}<small>本</small>`, '本塁打']]);
   $('rUnit').textContent = '';
-  if (won){ confetti(160); AU.cheer(true); }
+  /* 試合終了：勝っても負けても歓声（勝ったときは紙吹雪も） */
+  if (won) confetti(160);
+  AU.cheer(won); AU.crowd(won ? .4 : .25, .3);
   const lg = $('rLog'); lg.innerHTML = '';
   G.results.forEach((r, i) => {      // 1打席ごとに「何人目・球種・結果」を並べる
     const s = document.createElement('div'); s.className = 'rl ' + (r.k === 'hr' ? 'hr' : r.k === 'hit' ? 'hit' : r.k === 'bb' ? 'bb' : '');
