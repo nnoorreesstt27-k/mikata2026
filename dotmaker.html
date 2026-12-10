@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ドット絵メーカー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #10142a;
+    --bg-deep: #0a0d1c;
+    --panel: #1a1f42;
+    --panel-alt: #232a52;
+    --line: #4a5088;
+    --paper: #f2efe0;
+    --paper-dim: #b9bcd9;
+    --red: #e4392f;
+    --red-dark: #9c261f;
+    --blue: #3f5bff;
+    --gold: #f4b942;
+    --green: #3fb950;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-deep);
+    color: var(--paper);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+    line-height: 1.7;
+  }
+
+  body {
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 3px),
+      radial-gradient(ellipse at 50% -10%, #1c2350 0%, var(--bg-deep) 60%);
+    min-height: 100vh;
+    padding: 28px 16px 60px;
+  }
+
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: left;
+    margin-bottom: 28px;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .logo-mark {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    image-rendering: pixelated;
+  }
+
+  h1 {
+    font-family: "DotGothic16", monospace;
+    font-size: 26px;
+    letter-spacing: 1px;
+    margin: 0;
+    color: var(--paper);
+    text-shadow: 3px 3px 0 var(--red-dark);
+  }
+
+  header p {
+    color: var(--paper-dim);
+    font-size: 14.5px;
+    max-width: 56ch;
+    margin: 0;
+  }
+
+  .board {
+    background: var(--panel);
+    border: 3px solid var(--paper);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.5);
+    padding: 20px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .col-title {
+    font-family: "DotGothic16", monospace;
+    font-size: 13px;
+    color: var(--gold);
+    margin: 0 0 10px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 3px dashed var(--line);
+    background: var(--panel-alt);
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    padding: 16px;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+
+  .dropzone:hover, .dropzone.drag {
+    border-color: var(--gold);
+    background: #2a3260;
+  }
+
+  .dropzone svg { width: 48px; height: 48px; opacity: 0.8; }
+
+  .dropzone .hint {
+    font-size: 13px;
+    color: var(--paper-dim);
+  }
+
+  .dropzone .btn-inline {
+    font-family: "DotGothic16", monospace;
+    font-size: 13px;
+    color: var(--bg-deep);
+    background: var(--gold);
+    border: 2px solid var(--paper);
+    padding: 8px 14px;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.45);
+  }
+
+  input[type=file] { display: none; }
+
+  .filename {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--paper-dim);
+    word-break: break-all;
+  }
+
+  /* Controls */
+  .control {
+    margin-top: 18px;
+  }
+
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--paper);
+    margin-bottom: 8px;
+  }
+
+  .control label .val {
+    font-family: "DotGothic16", monospace;
+    color: var(--gold);
+  }
+
+  input[type=range] {
+    width: 100%;
+    height: 18px;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 8px;
+    background: var(--bg-deep);
+    border: 2px solid var(--line);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    background: var(--red);
+    border: 2px solid var(--paper);
+  }
+  input[type=range]::-moz-range-track {
+    height: 8px;
+    background: var(--bg-deep);
+    border: 2px solid var(--line);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: var(--red);
+    border: 2px solid var(--paper);
+    border-radius: 0;
+  }
+
+  .reset-btn {
+    margin-top: 16px;
+    font-family: "DotGothic16", monospace;
+    font-size: 12px;
+    color: var(--paper-dim);
+    background: transparent;
+    border: 2px solid var(--line);
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  .reset-btn:hover { color: var(--paper); border-color: var(--paper-dim); }
+
+  /* Preview column */
+  .preview-stage {
+    background: var(--bg-deep);
+    border: 3px solid var(--line);
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .preview-stage canvas {
+    max-width: 100%;
+    height: auto;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    display: block;
+  }
+
+  .preview-empty {
+    color: var(--paper-dim);
+    font-size: 13px;
+    text-align: center;
+    padding: 30px 10px;
+  }
+
+  .tip {
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--paper-dim);
+  }
+
+  .download-btn {
+    margin-top: 14px;
+    width: 100%;
+    font-family: "DotGothic16", monospace;
+    font-size: 15px;
+    color: var(--bg-deep);
+    background: var(--green);
+    border: 2px solid var(--paper);
+    padding: 12px 14px;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.45);
+    cursor: pointer;
+    letter-spacing: 0.5px;
+  }
+  .download-btn:disabled {
+    background: #445;
+    color: var(--paper-dim);
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .download-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+  }
+
+  .status {
+    margin-top: 10px;
+    font-size: 12px;
+    min-height: 16px;
+    color: var(--gold);
+  }
+
+  footer {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--paper-dim);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo-row">
+      <svg class="logo-mark" viewBox="0 0 8 8" shape-rendering="crispEdges">
+        <rect width="8" height="8" fill="#10142a"/>
+        <rect x="2" y="0" width="4" height="1" fill="#e4392f"/>
+        <rect x="1" y="1" width="6" height="1" fill="#e4392f"/>
+        <rect x="0" y="2" width="8" height="3" fill="#f2efe0"/>
+        <rect x="2" y="2" width="1" height="1" fill="#3f5bff"/>
+        <rect x="5" y="2" width="1" height="1" fill="#3f5bff"/>
+        <rect x="1" y="5" width="6" height="1" fill="#f4b942"/>
+        <rect x="2" y="6" width="4" height="1" fill="#f4b942"/>
+        <rect x="3" y="7" width="2" height="1" fill="#f4b942"/>
+      </svg>
+      <h1>ドット絵メーカー</h1>
+    </div>
+    <p>写真をアップロードすると、8ビット時代のゲーム機で表示していたような、荒いドットと限られた色数の絵に変換します。</p>
+  </header>
+
+  <div class="board">
+    <div class="grid">
+      <div>
+        <p class="col-title">1. 画像を選ぶ</p>
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="画像をアップロード">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#b9bcd9" stroke-width="1.5"><path d="M12 16V4m0 0L7 9m5-5l5 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="hint">ここに画像をドラッグ&ドロップ</div>
+          <div class="btn-inline">ファイルを選ぶ</div>
+          <input type="file" id="fileInput" accept="image/*">
+        </div>
+        <div class="filename" id="filename"></div>
+
+        <div class="control">
+          <label>ドットの粗さ <span class="val" id="blockLabel">64 マス</span></label>
+          <input type="range" id="blockRange" min="16" max="160" value="64" step="1">
+        </div>
+
+        <button class="reset-btn" id="resetBtn">はじめからやり直す</button>
+      </div>
+
+      <div>
+        <p class="col-title">2. 変換結果</p>
+        <div class="preview-stage" id="stage">
+          <div class="preview-empty" id="emptyMsg">画像を選ぶと、ここにドット絵が表示されます</div>
+          <canvas id="outputCanvas" style="display:none;"></canvas>
+        </div>
+        <button class="download-btn" id="downloadBtn" disabled>ドット絵を保存する</button>
+        <div class="status" id="status"></div>
+        <div class="tip">保存ボタンが使えない場合は、画像を長押し（または右クリック）して「画像を保存」を選んでください。</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>すべての処理はこの画面の中だけで行われます。画像が外部に送信されることはありません。</footer>
+</div>
+
+<script>
+(function () {
+  // A representative NES / Famicom PPU palette (RGB triples).
+  const NES_PALETTE = [
+    [124,124,124],[0,0,252],[0,0,188],[68,40,188],
+    [148,0,132],[168,0,32],[168,16,0],[136,20,0],
+    [80,48,0],[0,120,0],[0,104,0],[0,88,0],
+    [0,64,88],[0,0,0],
+    [188,188,188],[0,120,248],[0,88,248],[104,68,252],
+    [216,0,204],[228,0,88],[248,56,0],[228,92,16],
+    [172,124,0],[0,184,0],[0,168,0],[0,168,68],
+    [0,136,136],
+    [248,248,248],[60,188,252],[104,136,252],[152,120,248],
+    [248,120,248],[248,88,152],[248,120,88],[252,160,68],
+    [248,184,0],[184,248,24],[88,216,84],[88,248,152],
+    [0,232,216],[120,120,120],
+    [252,252,252],[164,228,252],[184,184,248],[216,184,248],
+    [248,184,248],[248,164,192],[240,208,176],[252,224,168],
+    [248,216,120],[216,248,120],[184,248,184],[184,248,216],
+    [0,252,252],[248,216,248]
+  ];
+
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const filenameEl = document.getElementById('filename');
+  const blockRange = document.getElementById('blockRange');
+  const blockLabel = document.getElementById('blockLabel');
+  const outputCanvas = document.getElementById('outputCanvas');
+  const emptyMsg = document.getElementById('emptyMsg');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('status');
+
+  let currentImage = null;
+  let renderTimer = null;
+  let downloadsCap = null;
+
+  function getDownloads() {
+    if (typeof window.claude === 'undefined' || typeof window.claude.use !== 'function') {
+      return Promise.resolve(null);
+    }
+    return window.claude.use('downloads').catch(function () { return null; });
+  }
+
+  getDownloads().then(function (cap) { downloadsCap = cap; });
+
+  function nearestPaletteColor(r, g, b) {
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let i = 0; i < NES_PALETTE.length; i++) {
+      const p = NES_PALETTE[i];
+      const dr = r - p[0], dg = g - p[1], db = b - p[2];
+      const dist = dr * dr + dg * dg + db * db;
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = i;
+      }
+    }
+    return NES_PALETTE[bestIdx];
+  }
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    filenameEl.textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        currentImage = img;
+        emptyMsg.style.display = 'none';
+        outputCanvas.style.display = 'block';
+        render();
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function render() {
+    if (!currentImage) return;
+    const blockCount = parseInt(blockRange.value, 10);
+    const w = currentImage.naturalWidth;
+    const h = currentImage.naturalHeight;
+
+    const smallW = blockCount;
+    const smallH = Math.max(1, Math.round(h * (smallW / w)));
+
+    const small = document.createElement('canvas');
+    small.width = smallW;
+    small.height = smallH;
+    const sctx = small.getContext('2d');
+    sctx.imageSmoothingEnabled = true;
+    sctx.drawImage(currentImage, 0, 0, smallW, smallH);
+
+    const imageData = sctx.getImageData(0, 0, smallW, smallH);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 16) continue;
+      const c = nearestPaletteColor(data[i], data[i + 1], data[i + 2]);
+      data[i] = c[0];
+      data[i + 1] = c[1];
+      data[i + 2] = c[2];
+    }
+    sctx.putImageData(imageData, 0, 0);
+
+    const dispScale = Math.max(1, Math.round(520 / smallW));
+    outputCanvas.width = smallW * dispScale;
+    outputCanvas.height = smallH * dispScale;
+    const octx = outputCanvas.getContext('2d');
+    octx.imageSmoothingEnabled = false;
+    octx.drawImage(small, 0, 0, smallW, smallH, 0, 0, outputCanvas.width, outputCanvas.height);
+
+    downloadBtn.disabled = false;
+  }
+
+  function scheduleRender() {
+    if (renderTimer) cancelAnimationFrame(renderTimer);
+    renderTimer = requestAnimationFrame(render);
+  }
+
+  dropzone.addEventListener('click', function () { fileInput.click(); });
+  dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') fileInput.click();
+  });
+  fileInput.addEventListener('change', function (e) {
+    if (e.target.files && e.target.files[0]) loadFile(e.target.files[0]);
+  });
+
+  ['dragenter', 'dragover'].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      dropzone.classList.add('drag');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (evt) {
+    dropzone.addEventListener(evt, function (e) {
+      e.preventDefault();
+      dropzone.classList.remove('drag');
+    });
+  });
+  dropzone.addEventListener('drop', function (e) {
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+
+  blockRange.addEventListener('input', function () {
+    blockLabel.textContent = blockRange.value + ' マス';
+    scheduleRender();
+  });
+
+  resetBtn.addEventListener('click', function () {
+    currentImage = null;
+    fileInput.value = '';
+    filenameEl.textContent = '';
+    outputCanvas.style.display = 'none';
+    emptyMsg.style.display = 'block';
+    downloadBtn.disabled = true;
+    statusEl.textContent = '';
+  });
+
+  downloadBtn.addEventListener('click', function () {
+    if (!currentImage) return;
+    outputCanvas.toBlob(async function (blob) {
+      if (!blob) return;
+      if (!downloadsCap) {
+        downloadsCap = await getDownloads();
+      }
+      if (!downloadsCap) {
+        // GitHub Pages など Claude の外で開いた場合は通常のダウンロードを使う
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'dot-art.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        statusEl.textContent = '保存しました。';
+        return;
+      }
+      try {
+        statusEl.textContent = '';
+        const res = await downloadsCap.save({ filename: 'dot-art.png', data: blob });
+        statusEl.textContent = res.status === 'saved' ? '保存しました。' : '';
+      } catch (err) {
+        if (err && err.code === 'declined') {
+          statusEl.textContent = '';
+        } else {
+          statusEl.textContent = '保存できませんでした。画像を長押しして保存してください。';
+        }
+      }
+    }, 'image/png');
+  });
+})();
+</script>
+</body>
+</html>
