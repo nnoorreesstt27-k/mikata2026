@@ -3577,7 +3577,7 @@ function toTitle(){
 }
 /* ---------- みんなのランキング（Googleスプレッドシート） ---------- */
 /* ▼ ランキング保存先（Google Apps Script のウェブアプリURL）。空のままだと「この端末」の記録だけになります */
-const RANKING_API = '';
+const RANKING_API = 'https://script.google.com/macros/s/AKfycbwugtqhujQBoHBsySFxgy5IzCAElh62wkfyZkOQVpzbyJcbLSNQQahI142ef2RDwxpn/exec';
 const SHARED = /^https:\/\//.test(RANKING_API);
 async function api(url, opt){
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
