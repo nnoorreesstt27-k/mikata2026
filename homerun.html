@@ -237,7 +237,11 @@ input::placeholder{color:#6f85ab}
 .fs-t b{font:400 74px/1 var(--font-d);color:#9db4d2;text-shadow:none}
 .fs-t b.w{color:var(--gold);text-shadow:0 0 18px rgba(255,190,40,.45)}
 .fs-d{font:400 40px/1 var(--font-d);color:var(--ink-soft);text-shadow:none;margin-bottom:16px}
-@media (max-height:690px){.fs-t b{font-size:54px}.fs-d{font-size:30px;margin-bottom:10px}}
+.fs-wl{align-self:center;margin-left:6px;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 30px/1 var(--font-d);color:#fff;text-shadow:none;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.fs-wl.win{background:linear-gradient(180deg,#ffd84a,#e08a00);color:#4a2000;box-shadow:0 4px 0 #8a4a00,0 0 18px rgba(255,190,40,.55)}
+.fs-wl.lose{background:linear-gradient(180deg,#6f84a8,#3d4f6e)}
+.fs-wl.draw{background:linear-gradient(180deg,#8a95a8,#5d6677)}
+@media (max-height:690px){.fs-wl{width:42px;height:42px;font-size:24px}.fs-t b{font-size:54px}.fs-d{font-size:30px;margin-bottom:10px}}
 .r-cond{text-align:center;font-weight:800;color:var(--ink-soft);margin-top:-4px;line-height:1.5}
 .r-cond span{display:inline-block;white-space:nowrap}
 .r-grade{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:2px}
@@ -671,7 +675,7 @@ const AU = {
     if (!this.ok()) return;
     /* 芯でとらえた当たりは「２」、こすった当たりは「１」 */
     const pre = G.batType === 'metal' ? 'metal' : 'wood';
-    if (this.rec2(pre === 'metal' ? 'metal1' : pre + (q >= .6 ? '2' : '1'))) return;   // 金属は常に「金属バットのインパクト」
+    if (this.rec2(pre === 'metal' ? 'metal1' : pre + (q >= .6 || Math.random() < .7 ? '2' : '1'))) return;   // 金属は常に「金属バットのインパクト」。木製は芯を外しても7割は芯でとらえた音（爽快感のため）
     if (G.batType === 'metal'){
       /* 金属バットの「カキーン」：はじける音＋金属の響き */
       this.hiss('highpass', 2600, 0, .7, .018, 1.0*(.5 + q*.5), .001);
@@ -2777,7 +2781,7 @@ function startGame(){
   G.noFade = false;
   G.pitchNo = 0; G.hrs = 0; G.streak = 0; G.log = []; G.best = 0; G.fastest = 0; G.hitsCount = 0; G.results = [];
   G.outs = 0; G.balls = 0; G.strikes = 0; G.bases = [0, 0, 0]; G.runs = 0; G.paNo = 0; G.paSwung = false;
-  G.inning = 9; G.opp = +G.lead; G.won = false; G.wonShown = false; G.walkHr = false;      // 試合モード：9回裏、0−4から
+  G.inning = 9; G.opp = +G.lead; G.lead0 = G.opp; G.won = false; G.wonShown = false; G.walkHr = false;      // 試合モード：9回裏、0−4から
   $('sbug')._k = ''; $('sbug').classList.toggle('show', !isBat());
   G.works = []; G.parts = []; G.rings = []; G.rockets = []; G.conf = []; G.flames = []; G.drops = []; G.ripples = []; G.excite = 0; G.board = {msg:'', t:0};
   updHud(); hideCall();
@@ -2806,11 +2810,13 @@ function nextPitch(delay){
   $('pinfo').classList.remove('show');
   updHud();
 }
-/* 延長戦：次の回の裏へ（相手は表に点を取らなかったものとする）。打順はそのまま続く */
+/* 延長戦：次の回の裏へ（相手は表に1点を取る）。打順はそのまま続く */
 function nextInning(){
-  G.inning++; G.outs = 0; G.balls = 0; G.strikes = 0; G.bases = [0, 0, 0]; G.paSwung = false;
+  G.inning++; G.opp++;      // 延長の表に相手が1点
+  G.outs = 0; G.balls = 0; G.strikes = 0; G.bases = [0, 0, 0]; G.paSwung = false;
   hideCall(); $('hrBig').className = '';
-  showCall(`延長${G.inning}回裏`, 'big', '同点！あと3アウトチャレンジ<br>1点とればサヨナラ！');
+  showCall(`延長${G.inning}回裏`, 'big', `${G.inning}回表に相手が1点！ ${G.opp}−${G.runs}<br>あと3アウト、2点とれば逆転サヨナラ！`);
+  updBug();
   AU.crowd(.2, .5);
   G.pitcher.reset = 1; nextPitch(1.8);
 }
@@ -3095,7 +3101,7 @@ function endGame(){
   /* 見出しと最終スコア */
 
   $('rScore').parentNode.classList.add('final');
-  $('rScore').innerHTML = `<div class="fs"><div class="fs-t"><b>${opp}</b></div><span class="fs-d">-</span><div class="fs-t"><b class="w">${runs}</b></div></div>`;      // 相手の点 - 自分の点（自分は黄色）
+  $('rScore').innerHTML = `<div class="fs"><div class="fs-t"><b>${opp}</b></div><span class="fs-d">-</span><div class="fs-t"><b class="w">${runs}</b></div><span class="fs-wl ${won ? 'win' : draw ? 'draw' : 'lose'}">${won ? '勝' : draw ? '分' : '負'}</span></div>`;      // 相手の点 - 自分の点（自分は黄色）
   setCond([D().label, BATS[G.batType].label + 'バット', G.inning > 9 ? `延長${G.inning}回` : '9回裏']);
   /* 勝ち・負け・引き分けと、点数に応じたひとこと */
   const gr = won ? ['勝', '#e0a100', G.walkHr ? 'サヨナラホームラン！' : (G.inning > 9 ? `延長${G.inning}回 サヨナラ勝ち！` : '逆転サヨナラ勝ち！')]
@@ -3132,7 +3138,7 @@ function endGame(){
   if (G.stress) rankTxt = 'ストレス解消モードはランキングに残りません';
   else if (G.name){
     const all = LS.get('rankInn', {}); const list = all[G.diff] || [];
-    const me = {name:G.name, runs, hr:G.hrs, long:Math.round(G.best), d:Date.now(), bat:G.batType, lead:G.opp, win:won ? 1 : 0};
+    const me = {name:G.name, runs, hr:G.hrs, long:Math.round(G.best), d:Date.now(), bat:G.batType, lead:G.lead0 || G.opp, win:won ? 1 : 0};
     list.push(me); list.sort(rankSort); all[G.diff] = list.slice(0, 20); LS.set('rankInn', all);
     const pos = all[G.diff].indexOf(me);
     rankTxt = pos >= 0 && pos < 10 ? `この端末で ${pos + 1}位` : 'この端末のランキングに記録しました';
